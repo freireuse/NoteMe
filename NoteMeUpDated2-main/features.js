@@ -215,34 +215,145 @@ const products = [
 // CANVA COLLECTION ITEMS (shown in Product Overview)
 // ========================================
 
-(function () {
-    const groups = [
-        { label: "University Series", sub: "Campus template", name: "University Series", price: 149, from: 1, to: 5 },
-        { label: "Color Combinations", sub: "Palette variation", name: "Color Combination", price: 179, from: 6, to: 10 },
-        { label: "Game Series", sub: "Spider-Man theme", name: "Game Series", price: 199, from: 11, to: 15 },
-        { label: "Customized Templates", sub: "Personalized design", name: "Customized Template", price: 249, from: 16, to: 19 }
-    ];
 
-    groups.forEach(function (group) {
-        for (let id = group.from; id <= group.to; id++) {
-            const number = String(id - group.from + 1).padStart(2, "0");
+// ========================================
+// CANVA COLLECTION ITEMS FROM DATABASE
+// ========================================
+
+async function loadCanvaProducts() {
+
+    const collectionGroups = {
+        "University Series": "collection-university-series",
+        "Color Combinations": "collection-color-combinations",
+        "Game Series": "collection-game-series",
+        "Customized Templates": "collection-customized-templates"
+    };
+
+    try {
+
+        const response = await fetch("products.php");
+        const data = await response.json();
+
+        if (!response.ok || !data.ok || !Array.isArray(data.products)) {
+            throw new Error(data.message || "Could not load products.");
+        }
+
+        const canvaProducts = data.products.filter(product =>
+            product.product_code.startsWith("canva-") &&
+            Number(product.is_available) === 1
+        );
+
+        // Remove old Canva entries from the shared product array
+        for (let i = products.length - 1; i >= 0; i--) {
+            if (products[i].id.startsWith("canva-")) {
+                products.splice(i, 1);
+            }
+        }
+
+        canvaProducts.forEach(product => {
 
             products.push({
-                id: "canva-" + id,
-                name: group.name + " " + number,
-                price: group.price,
-                description: group.label + " \u00b7 " + group.sub
+                id: product.product_code,
+                name: product.name,
+                description: product.description || "",
+                price: Number(product.price),
+                category: product.category,
+                image_path: product.image_path
             });
+
+        });
+
+        // Render products inside their existing collection groups
+        Object.entries(collectionGroups).forEach(([category, groupId]) => {
+
+            const group = document.getElementById(groupId);
+            if (!group) return;
+
+            const grid = group.querySelector(".collection-grid");
+            if (!grid) return;
+
+            const categoryProducts = canvaProducts.filter(
+                product => product.category === category
+            );
+
+            grid.innerHTML = categoryProducts.map(product => `
+
+                <article class="card collection-card">
+
+                    <div class="collection-art">
+                        <img
+                            src="${escapeText(product.image_path || "")}"
+                            alt="${escapeText(product.name)}"
+                            loading="lazy"
+                            decoding="async">
+                    </div>
+
+                    <div class="card-body">
+
+                        <h3>${escapeText(product.name)}</h3>
+
+                        <p class="muted">
+                            ${escapeText(product.description)}
+                        </p>
+
+                        <div class="price">
+                            ${peso(product.price)}
+                        </div>
+
+                        <div class="card-actions">
+
+                            <button
+                                type="button"
+                                data-overview="${escapeText(product.product_code)}">
+                                View Details
+                            </button>
+
+                            <button
+                                type="button"
+                                data-cart="${escapeText(product.product_code)}">
+                                Add to Cart +
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </article>
+
+            `).join("");
+
+        });
+
+        // Update the displayed collection count
+        const countElement = document.querySelector(".product-count");
+
+        if (countElement) {
+            countElement.textContent = canvaProducts.length + " DESIGNS";
         }
-    });
-})();
+
+        console.log("Canva products loaded:", canvaProducts.length);
+
+    } catch (error) {
+
+        console.error("Canva product loading error:", error);
+        console.warn("The existing HTML product cards will remain visible.");
+
+    }
+}
+
+// Load database products on the product overview page
+if ($("collection")) {
+    loadCanvaProducts();
+}
+
 
 
 // ========================================
 // SHOPPING CART
 // ========================================
 
-function addCart(id) {
+
+async function addCart(id) {
 
     if (!window.notemeRequireAccount || !window.notemeRequireAccount()) return;
 
@@ -253,44 +364,90 @@ function addCart(id) {
         return;
     }
 
-    const cart = load("notemeCart", []);
-    const existing = cart.find(item => item.id === id);
-
-    if (existing) {
-        existing.qty = Number(existing.qty || 1) + 1;
-    } else {
-        cart.push({
-            id: product.id,
-            name: product.name,
-            price: product.price,
-            qty: 1
+    try {
+        const response = await fetch("cart.php", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                action: "add",
+                product_code: id,
+                quantity: 1
+            })
         });
+
+        const data = await response.json();
+
+        if (response.status === 401) {
+            alert("Please log in as a customer.");
+            return;
+        }
+
+        if (!response.ok || !data.ok) {
+            throw new Error(data.message || "Could not add product.");
+        }
+
+        // Refresh cart count using the database cart
+        try {
+            const cartResponse = await fetch("cart.php");
+            const cartData = await cartResponse.json();
+
+            if (cartResponse.ok && cartData.ok) {
+                document.querySelectorAll(".cart-count").forEach(element => {
+                    element.textContent = cartData.total_items;
+                });
+            }
+        } catch (error) {
+            console.error("Could not refresh cart count:", error);
+        }
+
+        alert(product.name + " has been added to your cart!");
+
+    } catch (error) {
+        console.error("Add to cart error:", error);
+        alert(error.message || "Something went wrong. Please try again.");
     }
-
-    store("notemeCart", cart);
-
-    updateCartCount();
-
-    alert(product.name + " has been added to your cart!");
 }
+
 
 
 // ========================================
 // CART COUNT
 // ========================================
 
-function updateCartCount() {
 
-    const cart = load("notemeCart", []);
+async function updateCartCount() {
 
-    const count = cart.reduce((total, item) => {
-        return total + Number(item.qty || 1);
-    }, 0);
+    const cartCountElements = document.querySelectorAll(".cart-count");
 
-    document.querySelectorAll(".cart-count").forEach(function (element) {
-        element.textContent = count;
-    });
+    try {
+        const response = await fetch("cart.php");
+        const data = await response.json();
 
+        if (!response.ok || !data.ok) {
+            throw new Error(data.message || "Could not load cart.");
+        }
+
+        // Count customization items stored locally
+        const localCart = load("notemeCart", []);
+        const customItems = localCart.filter(
+            item => item.type === "customization"
+        );
+
+        const customCount = customItems.reduce((total, item) => {
+            return total + Number(item.qty || 1);
+        }, 0);
+
+        const totalCount = Number(data.total_items || 0) + customCount;
+
+        cartCountElements.forEach(element => {
+            element.textContent = totalCount;
+        });
+
+    } catch (error) {
+        console.error("Cart count error:", error);
+    }
 }
 
 
@@ -298,12 +455,13 @@ function updateCartCount() {
 // PRODUCT DETAILS AND CART BUTTONS
 // ========================================
 
-document.addEventListener("click", function (event) {
+document.addEventListener("click", async function (event) {
 
     const overviewButton = event.target.closest("[data-overview]");
     const cartButton = event.target.closest("[data-cart]");
     const removeButton = event.target.closest("[data-remove]");
-
+    const quantityButton = event.target.closest("[data-quantity-action]");
+    
     if (overviewButton) {
 
         const id = overviewButton.dataset.overview;
@@ -341,18 +499,113 @@ document.addEventListener("click", function (event) {
         addCart(cartButton.dataset.cart);
     }
 
-    if (removeButton) {
+    if (quantityButton) {
 
-        const id = removeButton.dataset.remove;
+    const productCode = quantityButton.dataset.quantityId;
+    const action = quantityButton.dataset.quantityAction;
 
-        const cart = load("notemeCart", [])
-            .filter(item => item.id !== id);
+    try {
+        const cartResponse = await fetch("cart.php");
+        const cartData = await cartResponse.json();
 
-        store("notemeCart", cart);
+        if (!cartResponse.ok || !cartData.ok) {
+            throw new Error(cartData.message || "Could not load cart.");
+        }
 
-        renderCheckout();
-        updateCartCount();
+        const item = cartData.items.find(
+            product => product.product_code === productCode
+        );
+
+        if (!item) {
+            throw new Error("Product not found in cart.");
+        }
+
+        let newQuantity = Number(item.quantity);
+
+        if (action === "increase") {
+            newQuantity++;
+        } else if (action === "decrease") {
+            newQuantity--;
+        }
+
+        if (newQuantity < 1) return;
+
+        const response = await fetch("cart.php", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                action: "update",
+                product_code: productCode,
+                quantity: newQuantity
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.ok) {
+            throw new Error(data.message || "Could not update quantity.");
+        }
+
+        await renderCheckout();
+        await updateCartCount();
+
+    } catch (error) {
+        console.error("Quantity update error:", error);
+        alert(error.message || "Could not update quantity.");
     }
+}
+    
+if (removeButton) {
+
+    const id = removeButton.dataset.remove;
+    const type = removeButton.dataset.removeType;
+
+    removeButton.disabled = true;
+
+    try {
+
+        if (type === "customization") {
+
+            const cart = load("notemeCart", [])
+                .filter(item => item.id !== id);
+
+            store("notemeCart", cart);
+
+        } else if (type === "product") {
+
+            const response = await fetch("cart.php", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    action: "remove",
+                    product_code: id
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.ok) {
+                throw new Error(data.message || "Could not remove product.");
+            }
+
+        }
+
+        await renderCheckout();
+        await updateCartCount();
+
+    } catch (error) {
+
+        console.error("Remove cart item error:", error);
+        alert(error.message || "Could not remove item.");
+
+        removeButton.disabled = false;
+    }
+}
+
 
 });
 
@@ -383,11 +636,40 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 
+async function getCheckoutCart() {
+
+    const response = await fetch("cart.php");
+    const data = await response.json();
+
+    if (!response.ok || !data.ok) {
+        throw new Error(data.message || "Could not load cart.");
+    }
+
+    const localCart = load("notemeCart", []);
+
+    const customItems = localCart.filter(
+        item => item.type === "customization"
+    );
+
+    const databaseItems = data.items.map(item => ({
+        id: item.product_code,
+        name: item.name,
+        description: item.description || "Digital product from NoteMe.",
+        price: Number(item.price),
+        qty: Number(item.quantity),
+        type: "product",
+        is_available: Number(item.is_available)
+    }));
+
+    return [...databaseItems, ...customItems];
+}
+
 // ========================================
 // CHECKOUT DISPLAY
 // ========================================
 
-function renderCheckout() {
+
+async function renderCheckout() {
 
     const checkoutItems = $("checkoutItems");
     const totalElement = $("grandTotal");
@@ -396,61 +678,107 @@ function renderCheckout() {
 
     if (!checkoutItems || !totalElement) return;
 
-    const cart = load("notemeCart", []);
+    try {
+        const cart = await getCheckoutCart();
 
-    if (cart.length === 0) {
+        if (cart.length === 0) {
+            checkoutItems.innerHTML = "";
+            totalElement.textContent = peso(0);
+
+            if (emptyCart) emptyCart.hidden = false;
+            if (checkoutButton) checkoutButton.disabled = true;
+
+            return;
+        }
+
+        if (emptyCart) emptyCart.hidden = true;
+
+        let total = 0;
+        let hasUnavailableProduct = false;
+
+        checkoutItems.innerHTML = cart.map(item => {
+
+            const quantity = Number(item.qty || 1);
+            const price = Number(item.price || 0);
+            const subtotal = price * quantity;
+
+            total += subtotal;
+
+            const isCustom = item.type === "customization";
+            const isAvailable = isCustom || item.is_available === 1;
+
+            if (!isAvailable) {
+                hasUnavailableProduct = true;
+            }
+
+            const description = isCustom
+                ? item.description
+                : item.description || "Digital product from NoteMe.";
+
+            return `
+                <tr>
+                    <td>${escapeText(item.name)}</td>
+                    <td>${escapeText(description)}</td>
+                    <td>
+    ${
+        isCustom
+            ? quantity
+            : `
+                <div class="quantity-control">
+                    <button
+                        type="button"
+                        class="quantity-btn"
+                        data-quantity-action="decrease"
+                        data-quantity-id="${escapeText(item.id)}"
+                        ${quantity <= 1 ? "disabled" : ""}>
+                        -
+                    </button>
+
+                    <span>${quantity}</span>
+
+                    <button
+                        type="button"
+                        class="quantity-btn"
+                        data-quantity-action="increase"
+                        data-quantity-id="${escapeText(item.id)}">
+                        +
+                    </button>
+                </div>
+            `
+    }
+</td>
+                    <td>${peso(subtotal)}</td>
+                    <td>
+                        <button
+                            type="button"
+                            class="remove-item"
+                            data-remove="${escapeText(item.id)}"
+                            data-remove-type="${isCustom ? "customization" : "product"}">
+                            Remove
+                        </button>
+                    </td>
+                </tr>
+            `;
+
+        }).join("");
+
+        totalElement.textContent = peso(total);
+
+        if (checkoutButton) {
+            checkoutButton.disabled = hasUnavailableProduct;
+        }
+
+    } catch (error) {
+        console.error("Checkout display error:", error);
 
         checkoutItems.innerHTML = "";
         totalElement.textContent = peso(0);
 
         if (emptyCart) emptyCart.hidden = false;
         if (checkoutButton) checkoutButton.disabled = true;
-
-        return;
     }
-
-    if (emptyCart) emptyCart.hidden = true;
-    if (checkoutButton) checkoutButton.disabled = false;
-
-    let total = 0;
-
-    checkoutItems.innerHTML = cart.map(item => {
-
-        const product = products.find(p => p.id === item.id);
-
-        const quantity = Number(item.qty || 1);
-        const price = Number(item.price || 0);
-        const subtotal = price * quantity;
-
-        total += subtotal;
-
-        const description = item.type === "customization"
-            ? item.description
-            : product
-                ? product.description
-                : "Digital product from NoteMe.";
-
-        return `
-            <tr>
-                <td>${escapeText(item.name)}</td>
-                <td>${escapeText(description)}</td>
-                <td>${quantity}</td>
-                <td>${peso(subtotal)}</td>
-                <td>
-                    <button
-                        type="button"
-                        class="remove-item"
-                        data-remove="${escapeText(item.id)}">
-                        Remove
-                    </button>
-                </td>
-            </tr>
-        `;
-
-    }).join("");
-
-    totalElement.textContent = peso(total);
 }
+
 
 
 // ========================================
