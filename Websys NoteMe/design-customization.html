@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Design Customization | NoteMe</title>
+  <link rel="stylesheet" href="features.css">
+</head>
+<body>
+
+<header class="site-header">
+    <a href="index.html" class="brand">NoteMe<span>.</span></a>
+
+    <div class="header-actions">
+        <a href="checkout.html" class="header-cart" aria-label="View cart">
+            <span class="cart-label">Cart</span> <span class="cart-count">0</span>
+        </a>
+        <a href="index.html" class="home-button">Home</a>
+
+        <button
+            class="menu-toggle"
+            id="menuToggle"
+            type="button"
+            aria-label="Toggle navigation"
+            aria-expanded="false"
+            aria-controls="mainNav"
+        >
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+    </div>
+
+    <nav class="menu-panel" id="mainNav">
+        <div class="menu-title">Explore NoteMe</div>
+        <a href="product-overview.html">Products</a>
+        <a href="design-customization.html" class="active">Design Customization</a>
+        <a href="checkout.html">Checkout</a>
+        <a href="pending-orders.html">My Orders</a>
+        <a href="about-support.html">About &amp; Support</a>
+        <a href="login.html" id="menuLogin">Log In</a>
+        <a href="signup.html" id="menuSignup">Create an Account</a>
+        <a href="#" id="menuLogout" style="display:none;">Log Out</a>
+    </nav>
+</header>
+
+<section class="page-hero">
+  <div class="eyebrow">NOTEME CUSTOM STUDIO</div>
+  <h1>Your colors.<br><em>Your kind of design.</em></h1>
+  <p>Choose a design template and customize it according to your preferred colors and style.</p>
+</section>
+
+<main class="container">
+
+  <h2 class="section-title">Available Design Templates</h2>
+  <p class="muted">Choose the template you want us to customize.</p>
+
+  <div class="grid" id="templateGrid">
+    <p class="muted">Loading templates…</p>
+  </div>
+
+  <section class="two-col customization-area">
+
+    <div>
+      <div class="eyebrow">MAKE IT YOURS</div>
+      <h2 class="section-title">Send your preferences.</h2>
+      <p class="muted">Tell us your preferred color palette and the changes you want for your selected template.</p>
+
+      <div class="palette-row" id="paletteSwatches">
+        
+
+      </div>
+    </div>
+
+    <form class="form-card" id="customForm">
+
+      <label>Selected Template
+        <select id="templateName" required>
+          <option value="1" id="option1">University of the Philippines</option>
+          <option value="2" id="option2">Polytechnic University of the Philippines</option>
+          <option value="3" id="option3">University of Santo Tomas</option>
+          <option value="4" id="option4">Our Lady of Fatima University</option>
+          <option value="5" id="option5">Quezon City University</option>
+          <option value="6" id="option6">Dango</option>
+          <option value="7" id="option7">Down the Sea</option>
+          <option value="8" id="option8">Night Carnival</option>
+          <option value="9" id="option9">American Summer</option>
+          <option value="10" id="option10">Fig Woodland</option>
+          <option value="11" id="option11">Web Slinger</option>
+          <option value="12" id="option12">Minecraft</option>
+          <option value="13" id="option13">Pizzeria</option>
+          <option value="14" id="option14">NightShift</option>
+          <option value="15" id="option15">Ink Machine</option>
+          <option value="16" id="option16">National University</option>
+          <option value="17" id="option17">2:14 pm Seventeen Heaven</option>
+          <option value="18" id="option18">5:26 am Seventeen Heaven</option>
+          <option value="19" id="option19">10:23 pm Seventeen Heaven</option>
+
+          
+        </select>
+      </label>
+      <p class="muted" id="templateDetails"></p>
+
+      <label>Color Palette
+        <select id="paletteSelect" required></select>
+      </label>
+
+      <label id="customPaletteField" hidden>Your Preferred Colors
+        <input id="palette" maxlength="150" placeholder="e.g. Lavender, cream, and sage">
+      </label>
+
+      <label>Additional Instructions
+        <textarea id="customNotes" rows="4" maxlength="2000" placeholder="Describe your preferred design..."></textarea>
+      </label>
+
+      <div class="price-box">
+        <span>Customization Starting Price</span>
+        <strong id="customPrice">₱199</strong>
+      </div>
+
+      <button class="btn" type="submit">Add to Cart &amp; Checkout →</button>
+      <p class="notice" id="customStatus"></p>
+
+    </form>
+
+  </section>
+</main>
+
+<footer class="site-footer">
+  <a class="brand" href="index.html">NoteMe<span>.</span></a>
+  <div class="footer-links">
+    <a href="product-overview.html">Products</a>
+    <a href="about-support.html#contact">Contact Us</a>
+  </div>
+  <p>Customization fee starts at ₱199. Final price may vary.</p>
+</footer>
+
+<script src="auth.js"></script>
+<script src="features.js"></script>
+</body>
+</html>
